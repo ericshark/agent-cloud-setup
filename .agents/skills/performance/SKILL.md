@@ -396,4 +396,4 @@ Raw `PerformanceObserver` snippets are useful for the current browser session bu
 
 ## References
 
-For LCP optimization, see [web.dev’s LCP optimization guide](https://web.dev/articles/optimize-lcp).
+For metric-specific optimization guidance, see [web.dev’s Core Web Vitals guides](https://web.dev/articles/vitals#recommendations_for_improving_your_scores).
