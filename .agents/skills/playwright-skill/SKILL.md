@@ -2,7 +2,7 @@
 name: playwright-skill
 description: Complete browser automation with Playwright. Auto-detects dev servers, writes reusable test scripts, and supports screenshots, responsive checks, UX validation, login flows, link checks, and arbitrary browser automation. Use when the user wants to test a website, automate browser interactions, validate web functionality, or perform browser-based testing.
 license: MIT
-compatibility: Requires Node.js 20+, npm, and network access on first setup to install Playwright and Chromium.
+compatibility: Requires Node.js 20+, Playwright, and a bundled or system browser.
 metadata:
   author: lackeyjb
   version: "5.0.0"
@@ -55,7 +55,14 @@ Common installation paths:
 
 ## Setup
 
-Run once:
+If Playwright is already installed, try launching first. Use
+`helpers.launchBrowser('chromium')` through `run.js` to prefer the bundled
+browser and fall back to executable `/usr/bin/chromium` when the bundle is
+missing. Set `PW_EXECUTABLE_PATH` for a different system browser path.
+If only the Node dependency is missing and system Chromium is available, run
+`npm ci` in the skill directory.
+
+If both Playwright and Chromium are needed, run:
 
 ```bash
 cd "$SKILL_DIR" && npm run setup
@@ -69,13 +76,13 @@ install-all-browsers` when Firefox or WebKit is required.
 ```javascript
 const os = require('node:os');
 const path = require('node:path');
-const { chromium } = require('playwright');
+// Run with run.js, which provides helpers.
 
 const targetUrl = process.env.TARGET_URL || 'http://localhost:3000';
 const artifactDir = process.env.PW_ARTIFACT_DIR || os.tmpdir();
 
 (async () => {
-  const browser = await chromium.launch({ headless: false });
+  const browser = await helpers.launchBrowser('chromium', { headless: false });
   try {
     const page = await browser.newPage();
     await page.goto(targetUrl);
@@ -96,7 +103,7 @@ node "$SKILL_DIR/run.js" "$TMP_DIR/playwright-test-page.js"
 For short one-off tasks, use inline execution:
 
 ```bash
-node "$SKILL_DIR/run.js" -e "const browser = await chromium.launch({headless: false}); try { const page = await browser.newPage(); await page.goto('https://example.com'); console.log(await page.title()); } finally { await browser.close(); }"
+node "$SKILL_DIR/run.js" -e "const browser = await helpers.launchBrowser('chromium', {headless: false}); try { const page = await browser.newPage(); await page.goto('https://example.com'); console.log(await page.title()); } finally { await browser.close(); }"
 ```
 
 The `-e` process exits as soon as the snippet settles, so close the browser

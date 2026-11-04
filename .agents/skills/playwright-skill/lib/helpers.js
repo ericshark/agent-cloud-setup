@@ -35,7 +35,19 @@ async function launchBrowser(browserType = process.env.PW_BROWSER || 'chromium',
     ...options,
     ...(needsNoSandbox && { args: ['--no-sandbox', ...(options.args ?? [])] }),
   };
-  return browser.launch(launchOptions);
+  try {
+    return await browser.launch(launchOptions);
+  } catch (error) {
+    if (browserType !== 'chromium' || launchOptions.executablePath ||
+        launchOptions.channel || !error.message.includes("Executable doesn't exist at")) {
+      throw error;
+    }
+    const systemChromium = '/usr/bin/chromium';
+    await fs.promises.access(systemChromium, fs.constants.X_OK).catch(() => {
+      throw error;
+    });
+    return browser.launch({ ...launchOptions, executablePath: systemChromium });
+  }
 }
 
 async function createContext(browser, options = {}) {

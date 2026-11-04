@@ -79,11 +79,11 @@ export default defineConfig({
 ### Basic Browser Automation
 
 ```javascript
-const { chromium } = require('playwright');
+// Run with run.js, which provides helpers.
 
 (async () => {
   // Launch browser
-  const browser = await chromium.launch({
+  const browser = await helpers.launchBrowser('chromium', {
     headless: false,  // Set to true for headless mode
     slowMo: 50       // Slow down operations by 50ms
   });
