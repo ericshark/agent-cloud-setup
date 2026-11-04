@@ -84,7 +84,6 @@ const helpers = require(process.env.PW_SKILL_DIR + '/lib/helpers');
 (async () => {
   // Launch browser
   const browser = await helpers.launchBrowser('chromium', {
-    headless: false,  // Set to true for headless mode
     slowMo: 50       // Slow down operations by 50ms
   });
 
