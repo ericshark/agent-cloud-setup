@@ -11,7 +11,7 @@ function ensurePlaywright() {
   try {
     require.resolve('playwright', { paths: [skillDir] });
   } catch {
-    console.error('Playwright is not installed. Run `npm run setup` in the skill directory.');
+    console.error('Playwright is not installed. Run `npm ci` in the skill directory. See SKILL.md for browser setup.');
     process.exit(1);
   }
 }

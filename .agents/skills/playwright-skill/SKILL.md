@@ -76,7 +76,7 @@ install-all-browsers` when Firefox or WebKit is required.
 ```javascript
 const os = require('node:os');
 const path = require('node:path');
-// Run with run.js, which provides helpers.
+const helpers = require(process.env.PW_SKILL_DIR + '/lib/helpers');
 
 const targetUrl = process.env.TARGET_URL || 'http://localhost:3000';
 const artifactDir = process.env.PW_ARTIFACT_DIR || os.tmpdir();

@@ -79,7 +79,7 @@ export default defineConfig({
 ### Basic Browser Automation
 
 ```javascript
-// Run with run.js, which provides helpers.
+const helpers = require(process.env.PW_SKILL_DIR + '/lib/helpers');
 
 (async () => {
   // Launch browser
