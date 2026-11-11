@@ -20,8 +20,9 @@ into `/root/.claude/` without any user detection.
 
 1. Open claude.ai/code and create an environment (the desktop app's
    environment picker uses the same environments).
-2. Network access: **Limited** with **Allow package managers** checked. Add
-   `*.vercel.app` under allowed domains if sessions should open preview URLs.
+2. Network access: **Full** is simplest and lets sessions open preview URLs.
+   **Limited** with **Allow package managers** checked is safer for untrusted
+   repositories; add `*.vercel.app` under allowed domains for previews.
 3. Paste this as the **Setup script**:
 
    ```bash

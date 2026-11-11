@@ -18,7 +18,7 @@ These instructions apply to Claude Code cloud sessions. Nobody is watching the s
 
 - Inspect the current branch, working tree, and remote before making Git changes. Preserve unrelated work and existing history.
 - Work on the branch the session started on, or the branch the session's own instructions designate. If that branch is `main`, create a branch before changing files, unless I explicitly say to work on `main`.
-- Name every branch you create `claude/<feature-name>`: the `claude/` prefix, then a short descriptive kebab-case feature name (for example `claude/add-contact-form`).
+- Name every branch you create `claude-cloud/<feature-name>`: the `claude-cloud/` prefix, then a short descriptive kebab-case feature name (for example `claude-cloud/add-contact-form`).
 - Automatically commit focused, completed changes unless explicitly told not to. Stage only relevant files.
 - Run relevant checks when practical. Never commit secrets, unrelated changes, or knowingly broken or incomplete work. Disclose skipped verification.
 - Never force-push, amend, rewrite history, bypass protections, or merge pull requests without explicit authorization.
