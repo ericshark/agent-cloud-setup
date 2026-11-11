@@ -15,7 +15,8 @@
 ## Git and Branching
 
 - Inspect the current branch, working tree, and remote before making Git changes. Preserve unrelated work and existing history.
-- If the current branch is `work`, create and switch to a descriptively named `cloud-<feature-name>` branch before making changes.
+- If the current branch is `work`, create and switch to a new branch before making changes.
+- Name every branch you create `codex-cloud/<feature-name>`: the `codex-cloud/` prefix, then a short descriptive kebab-case feature name (for example `codex-cloud/add-contact-form`).
 - If the current branch is `main`, remain on `main`. If already on another branch, preserve it unless instructed otherwise.
 - Automatically commit focused, completed changes unless explicitly told not to. Stage only relevant files.
 - Run relevant checks when practical. Never commit secrets, unrelated changes, or knowingly broken or incomplete work. Disclose skipped verification.
