@@ -2,12 +2,17 @@
 set -Eeuo pipefail
 
 repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$repo_dir/lib.sh"
+resolve_target
+export AGENT_SETUP_TARGET="$target"
 
-# Priority: explicit override > current non-root user > uniquely identifiable
-# non-root runtime account. Never silently install into root's home.
+# Priority: explicit override > current user for non-root or Claude runs >
+# uniquely identifiable non-root runtime account for Codex.
+# Claude Code cloud runs setup scripts and sessions as root, so root's home is
+# the right destination there. Codex Cloud may run tasks as a separate account.
 if [[ -n "${AGENT_SETUP_USER:-}" ]]; then
   target_user="$AGENT_SETUP_USER"
-elif [[ "$(id -u)" -ne 0 ]]; then
+elif [[ "$(id -u)" -ne 0 || "$target" == claude ]]; then
   target_user="$(id -un)"
 else
   # Root-run setup: identify a single normal account with a usable home.
@@ -46,6 +51,7 @@ if [[ "$(id -u)" -ne "$uid" ]]; then
   # The checkout must be readable by the target user.
   exec runuser -u "$name" -- env \
     AGENT_SETUP_USER="$name" \
+    AGENT_SETUP_TARGET="$target" \
     HOME="$target_home" \
     CODEX_HOME="$target_home/.codex" \
     bash "$repo_dir/cloud-install.sh"
@@ -59,8 +65,8 @@ export AGENT_SETUP_CODEX_HOME="$CODEX_HOME"
 mkdir -p "$HOME/.agent-cloud-setup"
 log="$HOME/.agent-cloud-setup/install.log"
 {
-  printf 'Runtime user=%s uid=%s HOME=%s CODEX_HOME=%s\n' \
-    "$name" "$uid" "$HOME" "$CODEX_HOME"
+  printf 'Target=%s runtime user=%s uid=%s HOME=%s CODEX_HOME=%s\n' \
+    "$target" "$name" "$uid" "$HOME" "$CODEX_HOME"
   date -u
   git -c safe.directory="$repo_dir" -C "$repo_dir" rev-parse HEAD
   bash "$repo_dir/bootstrap.sh"

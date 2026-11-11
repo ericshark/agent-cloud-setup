@@ -1,47 +1,89 @@
 # Agent Cloud Setup
 
-Install the shared global instructions and all bundled skills for Codex and
-Claude Code. Project files and unrelated files in the destination directories
-are preserved.
+Install my global agent instructions and bundled skills into a cloud
+environment. Each agent gets only its own files:
 
-| Agent | Instructions | Skills |
+| Target | Instructions | Skills |
 | --- | --- | --- |
-| Codex | `$CODEX_HOME/AGENTS.md` (defaults to `~/.codex/AGENTS.md`) | `~/.agents/skills/` |
-| Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/skills/` |
+| `claude` (Claude Code cloud) | `~/.claude/CLAUDE.md` | `~/.claude/skills/` (without Codex-only `agents/openai.yaml`) |
+| `codex` (Codex Cloud) | `$CODEX_HOME/AGENTS.md` (defaults to `~/.codex/AGENTS.md`) | `~/.agents/skills/` |
 
-## Install
+`AGENT_SETUP_TARGET` is required. Without it the installer exits before
+changing anything. Project files and unrelated files in the destination
+directories are preserved.
 
-Use a Linux environment with Bash, Git, GNU coreutils, find, grep, getent, and
-awk. Root setup also needs runuser and a checkout readable by the target user.
+## Claude Code cloud
 
-From a checkout of this repository, run this in your cloud environment's setup
-step:
+Claude Code runs the environment's setup script as root before the session
+starts, and the session itself runs as root, so the `claude` target installs
+into `/root/.claude/` without any user detection.
 
-```bash
-bash cloud-install.sh
+1. Open claude.ai/code and create an environment (the desktop app's
+   environment picker uses the same environments).
+2. Network access: **Limited** with **Allow package managers** checked. Add
+   `*.vercel.app` under allowed domains if sessions should open preview URLs.
+3. Paste this as the **Setup script**:
+
+   ```bash
+   #!/bin/bash
+   set -euo pipefail
+   setup_dir="$(mktemp -d)"
+   trap 'rm -rf -- "$setup_dir"' EXIT
+   git clone --depth 1 https://github.com/ericshark/agent-cloud-setup.git "$setup_dir"
+   AGENT_SETUP_TARGET=claude bash "$setup_dir/cloud-install.sh"
+   # Node dependency for the Playwright skill; Chrome is preinstalled.
+   (cd ~/.claude/skills/playwright-skill && npm ci --no-audit --no-fund) || true
+   ```
+
+4. Save, and make it your default environment.
+
+The setup script runs on the first session and is then cached for about seven
+days. To pick up new commits from this repository sooner, edit the setup script
+(any change, such as a comment) to force a rebuild.
+
+## Codex Cloud
+
+Paste this prompt into the Codex environment's setup agent:
+
+```text
+Install my shared global agent instructions and skills into this Codex Cloud environment.
+
+Repository: https://github.com/ericshark/agent-cloud-setup
+
+Add the following commands to the environment's **Install script**, after the existing project dependency installation. If an earlier version of these commands is already present, replace it:
+
+    set -euo pipefail
+    setup_dir="$(mktemp -d)"
+    trap 'rm -rf -- "$setup_dir"' EXIT
+    git clone --depth 1 https://github.com/ericshark/agent-cloud-setup.git "$setup_dir"
+    chmod 755 "$setup_dir"
+    AGENT_SETUP_TARGET=codex bash "$setup_dir/cloud-install.sh"
+
+Preserve the existing project setup and Start skill.
+
+Execute the complete Install script and verify:
+- Global `AGENTS.md` is installed for the correct runtime user, and no `~/.claude` files were installed.
+- Every bundled skill and its supporting files pass verification under `~/.agents/skills`.
+- The installation log at `~/.agent-cloud-setup/install.log` ends with the PASS line.
+
+Use automatic runtime-user detection. If ambiguous, identify the correct runtime user and set `AGENT_SETUP_USER`.
+
+Do not modify the application repository or install unrelated tools.
+
+Report the results and save the environment configuration for publication.
 ```
 
-The installer uses the current account when run as a non-root user. When run
-as root, it looks for exactly one normal account with an absolute home path
-and a login shell. If detection is ambiguous or selects the wrong account,
-specify the actual runtime username:
-
-```bash
-AGENT_SETUP_USER=your-runtime-user bash cloud-install.sh
-```
-
-Root setup runs the installer as the selected user and uses that user's
-`~/.codex` directory. When run directly as the target user, the installer
-honors an existing `CODEX_HOME`. The log is written to
-`~/.agent-cloud-setup/install.log` in the selected user's home. Repeating the
-install leaves identical files untouched and replaces changed managed files.
+When run as root, the `codex` target looks for exactly one normal account with
+an absolute home and a login shell, then installs as that user. If detection is
+ambiguous or wrong, set `AGENT_SETUP_USER=<runtime-user>`.
 
 ## Verify
 
-The installer runs verification automatically. To check again, run
-`bash verify.sh` from the same checkout as the runtime user, with the same
-`CODEX_HOME` if customized. This compares the installed files with the checkout.
-Filesystem verification does not guarantee that a fresh agent session loads
-the instructions or discovers the skills.
+The installer verifies automatically and writes
+`~/.agent-cloud-setup/install.log` in the target user's home. To check again,
+run `AGENT_SETUP_TARGET=<claude|codex> bash verify.sh` from the same checkout
+as the runtime user. This compares installed bytes with the checkout. It does
+not prove a fresh agent session loaded the instructions or discovered the
+skills; check that inside a session.
 
-Run `python3 test_bootstrap.py` to test the local checkout in temporary directories.
+Run `python3 test_bootstrap.py` to test both targets in temporary directories.

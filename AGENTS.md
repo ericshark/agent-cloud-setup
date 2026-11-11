@@ -89,7 +89,7 @@
 ## Pre-Deployment Performance Optimization
 
 - Invoke the `performance` skill only when explicitly requested.
-- When invoked, audit the production build using available tools, including Lighthouse and Chrome DevTools MCP when appropriate.
+- When invoked, audit the production build with Lighthouse through `npx lighthouse`, running headless against an installed Chrome or Chromium.
 - Prioritize high-impact improvements to loading, responsiveness, rendering, animations, and resource usage.
 - Preserve existing design and functionality. Avoid unnecessary refactoring and negligible optimizations.
 - Re-run relevant audits, Playwright verification, and project checks. Report before-and-after metrics and unresolved issues.
@@ -97,6 +97,6 @@
 
 ## Manual Skill Invocation
 
-Available custom skills: `be-ambitious`, `code-review`, `diagnosing-bugs`, `domain-modeling`, `grill-me`, `grill-with-docs`, `grilling`, `handoff`, `implement-spec`, `improve-codebase-architecture`, `performance`, `playwright-skill`, `production-readiness-audit`, `prototype`, `research`, `security-best-practices`, `to-questionnaire`, `wait-what`, `writing-for-agents`.
+Custom skills are installed in `~/.agents/skills/`.
 
 When I explicitly invoke a skill (such as `$code-review`, `/code-review`, or by name), use native skill discovery if it exposes the skill. Otherwise, read `~/.agents/skills/<skill-name>/SKILL.md` and follow it. Ask if the name is ambiguous. Do not automatically load all skills or invoke unrelated skills.

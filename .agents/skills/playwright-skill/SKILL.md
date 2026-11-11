@@ -57,8 +57,9 @@ Common installation paths:
 
 If Playwright is already installed, try launching first. Use
 `helpers.launchBrowser('chromium')` through `run.js` to prefer the bundled
-browser and fall back to executable `/usr/bin/chromium` when the bundle is
-missing. Set `PW_EXECUTABLE_PATH` for a different system browser path.
+browser and fall back to a system browser when the bundle is missing:
+`$CHROME_PATH`, then `/usr/bin/google-chrome`, then `/usr/bin/chromium`.
+Set `PW_EXECUTABLE_PATH` for a different system browser path.
 If only the Node dependency is missing and system Chromium is available, run
 `npm ci` in the skill directory.
 
@@ -211,7 +212,8 @@ authentication, tables, and retries.
 - `PW_BROWSER`: `chromium`, `firefox`, or `webkit` for `launchBrowser()`.
 - `PW_CHANNEL`: installed browser channel such as `chrome` or `msedge`.
 - `PW_EXECUTABLE_PATH`: explicit browser executable path.
-- `PW_HEADLESS`: `true` or `false`; visible mode is the default.
+- `PW_HEADLESS`: `true` or `false`; visible mode is the default when a display
+  exists, headless otherwise (for example, cloud VMs).
 - `SLOW_MO`: action delay in milliseconds.
 - `PW_HEADER_NAME` and `PW_HEADER_VALUE`: one extra HTTP header.
 - `PW_EXTRA_HEADERS`: JSON object of extra HTTP headers.

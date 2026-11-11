@@ -1,6 +1,8 @@
 
 # Cloud Agent Instructions
 
+These instructions apply to Claude Code cloud sessions. Nobody is watching the session live, and the VM can be reclaimed when idle.
+
 ## Code Quality
 
 - Keep changes focused on the request. Avoid unrelated modifications or unnecessary refactoring.
@@ -15,11 +17,9 @@
 ## Git and Branching
 
 - Inspect the current branch, working tree, and remote before making Git changes. Preserve unrelated work and existing history.
-- If the current branch is `work`, create and switch to a descriptively named `cloud-<feature-name>` branch before making changes.
-- If the current branch is `main`, remain on `main`. If already on another branch, preserve it unless instructed otherwise.
+- Work on the branch the session started on, or the branch the session's own instructions designate. If that branch is `main`, create a descriptively named `claude/<feature-name>` branch before changing files, unless I explicitly say to work on `main`.
 - Automatically commit focused, completed changes unless explicitly told not to. Stage only relevant files.
 - Run relevant checks when practical. Never commit secrets, unrelated changes, or knowingly broken or incomplete work. Disclose skipped verification.
-- Do not push automatically. Push only when explicitly requested.
 - Never force-push, amend, rewrite history, bypass protections, or merge pull requests without explicit authorization.
 - Report the commit hash, message, branch, and push status after committing.
 
@@ -27,6 +27,16 @@
 
 - Use existing GitHub-connected hosting for deployments. Do not install hosting CLIs or create deployment infrastructure during ordinary cloud work.
 - Before pushing, inspect the branch, intended changes, remote updates, and available deployment configuration. Never overwrite remote work.
+
+### Feature Branches
+
+- After each commit on a branch other than `main`, push it to its matching remote branch without merging into `main`. Unpushed work does not appear in the session's diff view, cannot become a pull request or be teleported, and can be lost when the VM is reclaimed.
+- After pushing, check GitHub Deployments and commit statuses for the Vercel preview associated with the pushed commit.
+- Wait for deployment completion when practical, then return the verified preview URL and status.
+- Do not require the Vercel CLI or create an additional GitHub Actions workflow.
+- If no preview deployment is configured, found, or verifiable, report that clearly. A successful Git push does not guarantee a deployment.
+- If the network allowlist blocks opening the preview URL, report the URL and the deployment status from GitHub, and say the page itself was not checked.
+- If Git push access is unavailable, report the blocker and any supported alternative.
 
 ### Production Branch (`main`)
 
@@ -38,21 +48,21 @@
 - If hosting is not configured, simply push and report that no deployment was confirmed.
 - Investigate deployment or CI failures when possible. Never claim success without verification.
 
-### Feature Branches
-
-- When explicitly asked to push a non-production branch, push it to its matching remote branch without merging into `main`.
-- After pushing, check GitHub Deployments and commit checks for the Vercel preview associated with the pushed commit.
-- Wait for deployment completion when practical, then return the verified preview URL and status.
-- Do not require the Vercel CLI or create an additional GitHub Actions workflow.
-- If no preview deployment is configured, found, or verifiable, report that clearly. A successful Git push does not guarantee a deployment.
-- If Git push access is unavailable, report the blocker and any supported alternative.
-
 ### Explicit Deployment Requests
 
-- "Preview it" does not authorize an implicit Git push. Check an existing preview, or ask permission to push the branch if necessary.
 - "Deploy it", "ship it", or "release it" means production.
 - If production is requested from a feature branch, ask for confirmation before integrating the changes into `main`. Never silently merge or deploy a feature branch to production.
 - If the required hosting integration or permissions are unavailable, report the limitation rather than installing tools or changing infrastructure.
+
+## GitHub Access
+
+- GitHub's GraphQL API is blocked in cloud sessions, so `gh pr` and `gh issue` subcommands fail with a 403. Use the built-in GitHub tools, or the REST API through `gh api`:
+  - Deployments: `gh api repos/{owner}/{repo}/deployments?sha=<sha>`, then `.../deployments/<id>/statuses`.
+  - Commit checks: `gh api repos/{owner}/{repo}/commits/<sha>/status` and `.../commits/<sha>/check-runs`.
+  - Issues: `gh api repos/{owner}/{repo}/issues -f title=... -f body=...` to create; `gh api repos/{owner}/{repo}/issues/<n>` to read.
+  - Pull requests: `gh api repos/{owner}/{repo}/pulls -f head=<branch> -f base=main -f title=... -f body=...`.
+- When a skill or project doc tells you to run `gh issue` or `gh pr`, translate it to the REST equivalent instead of reporting failure.
+- Only repositories attached to the session are reachable through GitHub.
 
 ## Verification
 
@@ -63,12 +73,12 @@
 
 ## Clarification
 
-- Ask concise questions when important requirements, scope, or safety decisions are unclear.
-- Otherwise, make reasonable assumptions and proceed without unnecessary interruptions.
+- I am usually not watching the session, so a question stalls the work. Make reasonable assumptions, proceed, and list the assumptions in the final summary.
+- Stop and ask only for destructive actions, anything touching production, or scope so ambiguous that a wrong guess would waste the task.
 
 ## Completion
 
-- Summarize changes, verification results, and important issues.
+- Summarize changes, verification results, assumptions made, and important issues.
 - Include commit hash, message, branch, and push status when relevant.
 - After pushing, include the verified preview or production URL and deployment status when available.
 - Include the pull-request URL if one was created.
@@ -82,21 +92,15 @@
 
 ## UI Verification
 
-- Use the available Playwright skill for substantial UI changes and at the end of a project or major feature affecting the UI. Run headlessly with `PW_HEADLESS=true`.
+- Use the `playwright-skill` skill for substantial UI changes and at the end of a project or major feature affecting the UI. Run headlessly with `PW_HEADLESS=true`; the cloud VM has no display. Chrome is preinstalled at `$CHROME_PATH`.
 - For minor UI changes, use judgment rather than invoking Playwright automatically.
 - Check relevant viewport sizes, interactions, browser errors, and visual issues. Fix problems and report verification results.
 
 ## Pre-Deployment Performance Optimization
 
 - Invoke the `performance` skill only when explicitly requested.
-- When invoked, audit the production build using available tools, including Lighthouse and Chrome DevTools MCP when appropriate.
+- When invoked, audit the production build with Lighthouse through `npx lighthouse`, pointing it at the preinstalled Chrome (`$CHROME_PATH`) and running headless.
 - Prioritize high-impact improvements to loading, responsiveness, rendering, animations, and resource usage.
 - Preserve existing design and functionality. Avoid unnecessary refactoring and negligible optimizations.
 - Re-run relevant audits, Playwright verification, and project checks. Report before-and-after metrics and unresolved issues.
 - Do not claim production readiness unless relevant checks have passed.
-
-## Manual Skill Invocation
-
-Available custom skills: `be-ambitious`, `code-review`, `diagnosing-bugs`, `domain-modeling`, `grill-me`, `grill-with-docs`, `grilling`, `handoff`, `implement-spec`, `improve-codebase-architecture`, `performance`, `playwright-skill`, `production-readiness-audit`, `prototype`, `research`, `security-best-practices`, `to-questionnaire`, `wait-what`, `writing-for-agents`.
-
-When I explicitly invoke a skill (such as `$code-review`, `/code-review`, or by name), use native skill discovery if it exposes the skill. Otherwise, read `~/.agents/skills/<skill-name>/SKILL.md` and follow it. Ask if the name is ambiguous. Do not automatically load all skills or invoke unrelated skills.

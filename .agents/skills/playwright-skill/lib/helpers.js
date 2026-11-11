@@ -24,7 +24,11 @@ async function launchBrowser(browserType = process.env.PW_BROWSER || 'chromium',
   const browser = { chromium, firefox, webkit }[browserType];
   if (!browser) throw new Error(`Invalid browser type: ${browserType}`);
 
-  const headlessValue = process.env.PW_HEADLESS || process.env.HEADLESS || 'false';
+  // Cloud VMs have no display, so headed Chromium cannot start there.
+  const hasDisplay = process.platform !== 'linux' ||
+    Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+  const headlessValue = process.env.PW_HEADLESS || process.env.HEADLESS ||
+    (hasDisplay ? 'false' : 'true');
   // ponytail: Chromium refuses to start as root without --no-sandbox; only add it there
   const needsNoSandbox = browserType === 'chromium' && process.getuid?.() === 0;
   const launchOptions = {
@@ -42,11 +46,16 @@ async function launchBrowser(browserType = process.env.PW_BROWSER || 'chromium',
         launchOptions.channel || !error.message.includes("Executable doesn't exist at")) {
       throw error;
     }
-    const systemChromium = '/usr/bin/chromium';
-    await fs.promises.access(systemChromium, fs.constants.X_OK).catch(() => {
-      throw error;
-    });
-    return browser.launch({ ...launchOptions, executablePath: systemChromium });
+    // Bundled browser missing: try system Chrome/Chromium. Claude Code cloud
+    // ships Chrome for Testing at $CHROME_PATH (/usr/bin/google-chrome).
+    const candidates = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/chromium']
+      .filter(Boolean);
+    for (const executablePath of candidates) {
+      const usable = await fs.promises.access(executablePath, fs.constants.X_OK)
+        .then(() => true, () => false);
+      if (usable) return browser.launch({ ...launchOptions, executablePath });
+    }
+    throw error;
   }
 }
 

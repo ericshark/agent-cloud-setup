@@ -2,14 +2,13 @@
 set -Eeuo pipefail
 trap 'printf "Bootstrap failed at line %s\n" "$LINENO" >&2' ERR
 repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$repo_dir/lib.sh"
+resolve_target
 # Explicit target paths avoid silently installing into a preparation user's home.
-target_home="${AGENT_SETUP_HOME:-${HOME:?HOME must be set}}"
-target_codex_home="${AGENT_SETUP_CODEX_HOME:-${CODEX_HOME:-$target_home/.codex}}"
-printf 'Installer uid=%s caller_HOME=%s caller_CODEX_HOME=%s target_HOME=%s target_CODEX_HOME=%s\n' "$(id -u)" "$HOME" "${CODEX_HOME:-unset}" "$target_home" "$target_codex_home"
-export HOME="$target_home"
-export CODEX_HOME="$target_codex_home"
-[[ "$HOME" = /* && "$HOME" != / ]] || { echo "HOME must be an absolute user directory" >&2; exit 1; }
-codex_home="${CODEX_HOME:-$HOME/.codex}"
+home="${AGENT_SETUP_HOME:-${HOME:?HOME must be set}}"
+codex_home="${AGENT_SETUP_CODEX_HOME:-${CODEX_HOME:-$home/.codex}}"
+printf 'Installer target=%s uid=%s HOME=%s CODEX_HOME=%s\n' "$target" "$(id -u)" "$home" "$codex_home"
+[[ "$home" = /* && "$home" != / ]] || { echo "HOME must be an absolute user directory" >&2; exit 1; }
 [[ "$codex_home" = /* ]] || { echo "CODEX_HOME must be absolute" >&2; exit 1; }
 [[ -f "$repo_dir/AGENTS.md" && -f "$repo_dir/CLAUDE.md" && -d "$repo_dir/.agents/skills" ]]
 # Preflight before changing the environment.
@@ -28,16 +27,11 @@ install_file() {
   chmod --reference="$source" "$temporary"
   mv -fT -- "$temporary" "$destination"
 }
-install_file "$repo_dir/AGENTS.md" "$codex_home/AGENTS.md"
-install_file "$repo_dir/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
-for agent in shared claude; do
-  if [[ "$agent" == shared ]]; then destination="$HOME/.agents/skills"; else destination="$HOME/.claude/skills"; fi
-  while IFS= read -r -d '' source; do
-    relative="${source#"$repo_dir/.agents/skills/"}"
-    install_file "$source" "$destination/$relative"
-  done < <(find "$repo_dir/.agents/skills" -type f -print0)
-done
-printf 'Installed instructions and skills for Codex and Claude.\n'
+while IFS= read -r -d '' source && IFS= read -r -d '' destination; do
+  install_file "$source" "$destination"
+done < <(managed_files)
+printf 'Installed %s instructions and skills.\n' "$target"
 
 # Verify bytes, not just directory existence, before claiming success.
-bash "$repo_dir/verify.sh"
+AGENT_SETUP_TARGET="$target" AGENT_SETUP_HOME="$home" AGENT_SETUP_CODEX_HOME="$codex_home" \
+  bash "$repo_dir/verify.sh"
