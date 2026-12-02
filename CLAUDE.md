@@ -10,9 +10,9 @@ These instructions apply to Claude Code cloud sessions. Nobody is watching the s
 
 ## Process Cleanup
 
-- Before completing a task, terminate development servers, watchers, and other long-running processes started during the task unless instructed otherwise.
-- Verify that their ports have been released when practical.
-- Do not leave agent-started servers running unnecessarily.
+- Run commands expected to take more than two minutes in the background when supported. Keep their output and confirm the result.
+- Stop processes you started and verify that their ports are free. Leave a requested service or prototype running. Report its name, port, and exact stop command. Put its usable URL on the final line.
+- Always clean up processes started only for verification.
 
 ## Git and Branching
 
@@ -26,34 +26,13 @@ These instructions apply to Claude Code cloud sessions. Nobody is watching the s
 
 ## Push and Deployment
 
-- Use existing GitHub-connected hosting for deployments. Do not install hosting CLIs or create deployment infrastructure during ordinary cloud work.
-- Before pushing, inspect the branch, intended changes, remote updates, and available deployment configuration. Never overwrite remote work.
-
-### Feature Branches
-
-- After each commit on a branch other than `main`, push it to its matching remote branch without merging into `main`. Unpushed work does not appear in the session's diff view, cannot become a pull request or be teleported, and can be lost when the VM is reclaimed.
-- After pushing, check GitHub Deployments and commit statuses for the Vercel preview associated with the pushed commit.
-- Wait for deployment completion when practical, then return the verified preview URL and status.
-- Do not require the Vercel CLI or create an additional GitHub Actions workflow.
-- If no preview deployment is configured, found, or verifiable, report that clearly. A successful Git push does not guarantee a deployment.
-- If the network allowlist blocks opening the preview URL, report the URL and the deployment status from GitHub, and say the page itself was not checked.
-- If Git push access is unavailable, report the blocker and any supported alternative.
-
-### Production Branch (`main`)
-
-- Always request explicit confirmation before pushing `main`, regardless of whether hosting is configured.
-- Before asking, report the current branch and any verified existing production URL, or state that no production deployment is confirmed.
-- Ask: **"You are on `main`. Pushing may update production. Would you like to continue?"**
-- After confirmation, safely push the intended changes.
-- If hosting is configured, check the resulting production deployment, commit, URL, and existing CI results. Return the verified production URL and status.
-- If hosting is not configured, simply push and report that no deployment was confirmed.
-- Investigate deployment or CI failures when possible. Never claim success without verification.
-
-### Explicit Deployment Requests
-
-- "Deploy it", "ship it", or "release it" means production.
-- If production is requested from a feature branch, ask for confirmation before integrating the changes into `main`. Never silently merge or deploy a feature branch to production.
-- If the required hosting integration or permissions are unavailable, report the limitation rather than installing tools or changing infrastructure.
+- Push only with explicit authorization or as part of an authorized deployment. Before a direct push to `main`, report the branch and any verified production URL, then ask for separate confirmation. After an authorized push, check CI once. Report pending checks and wait only if asked or the next step depends on the result.
+- For deployment, preview, teardown, or DNS work, consult the deployment workflow and status inventory if available. Check the project instructions, deployment docs, and live provider state. Report missing access or information before changing affected resources.
+- **Preview:** Use the existing frontend preview workflow. Keep the backend, database, and production untouched. Ask before pushing to create a preview. Verify the URL, intended revision or snapshot, and access. Delete only the specified preview when asked. If the network allowlist blocks the page, report the URL and status available from GitHub, and say the page itself remains unverified.
+- **First production deployment:** Inspect read-only and wait for explicit approval of the plan before editing files, committing, pushing, provisioning, or changing DNS. Include the stack and tiers, repository visibility and production branch, resources, verified costs and limits, exact DNS changes, secret names and storage, migrations, readiness changes, verification, and blockers. Get fresh approval if the scope changes.
+- **Existing production deployment:** Treat “deploy it,” “ship it,” “release it,” and “update production” as requests to use the established production workflow. Identify the current and configured production branches. If they differ, ask before committing, switching, merging, pushing, or deploying as part of the release. Reuse the existing resources. Get approval before adding resources, changing providers or tiers, increasing costs, or changing DNS. Review migrations before running them.
+- **Costs and DNS:** Keep out-of-pocket costs at $0. Verify usage, quotas, prices, and available credits before provisioning. Stay within the $13/month Heroku cap, verified Azure credits, and free-tier limits. Check usage before increasing Cloudflare R2 consumption because it has no spending cap. Apply only approved DNS records after the provider URL works.
+- Verify the deployed revision, CI, live HTTPS, and affected app flows. Check relevant logs and clean up test data. Record confirmed changes, dates, costs, and blockers in the deployment inventory when available. Report verified URLs, infrastructure, credit balances, and remaining actions.
 
 ## GitHub Access
 
@@ -67,10 +46,8 @@ These instructions apply to Claude Code cloud sessions. Nobody is watching the s
 
 ## Verification
 
-- Run relevant existing lint, type checks, tests, and builds when practical.
-- Fix issues introduced by the task.
-- Never claim a check passed unless it actually ran.
-- Clearly report skipped or incomplete verification.
+- Run relevant existing checks. For a fix, verify the affected behavior and run the full suite once at the end when relevant. Check previous output before repeating a slow check.
+- Fix issues introduced by the task and report failed, skipped, or incomplete checks. Claim a check passed only if it ran.
 
 ## Clarification
 
@@ -79,11 +56,10 @@ These instructions apply to Claude Code cloud sessions. Nobody is watching the s
 
 ## Completion
 
-- Summarize changes, verification results, assumptions made, and important issues.
-- Include commit hash, message, branch, and push status when relevant.
-- After pushing, include the verified preview or production URL and deployment status when available.
-- Include the pull-request URL if one was created.
-- Clearly report failed or skipped checks and unresolved limitations.
+- For completed implementation work, use **Summary:** followed by **Next:**. Use a natural response for questions and planning.
+- Under **Summary:** state the goal in one sentence, then describe the result in plain language. Include assumptions that affect the result and any blocker. End with what you verified or what remains unverified and why. Omit routine commands, test counts, and implementation details unless asked.
+- Under **Next:** put required steps first. Label optional steps and say why they help. If nothing is required, say “No required next steps.”
+- After **Next:** report the branch, short hash, and message for any commit. On the default branch, report its position relative to its upstream. On a feature branch, report its position relative to the local default branch and its configured upstream. Use the last known tracking state unless refreshed. Include any pull request link and put a verified preview or production URL on the final line.
 
 ## Environment Limitations
 
@@ -93,9 +69,8 @@ These instructions apply to Claude Code cloud sessions. Nobody is watching the s
 
 ## UI Verification
 
-- Use the `playwright-skill` skill for substantial UI changes and at the end of a project or major feature affecting the UI. Run headlessly with `PW_HEADLESS=true`; the cloud VM has no display. Chrome is preinstalled at `$CHROME_PATH`.
-- For minor UI changes, use judgment rather than invoking Playwright automatically.
-- Check relevant viewport sizes, interactions, browser errors, and visual issues. Fix problems and report verification results.
+- Use Playwright when browser verification is needed or requested. Run headlessly with `PW_HEADLESS=true` and use the Cloud VM’s Chrome at `$CHROME_PATH` when available.
+- Check relevant viewport sizes, interactions, browser errors, and visual issues. Wait for content, images, and fonts to settle before taking screenshots, then inspect them. Fix issues introduced by the task and report any limitations.
 
 ## Pre-Deployment Performance Optimization
 
