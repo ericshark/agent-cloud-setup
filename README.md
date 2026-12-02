@@ -1,12 +1,12 @@
 # Agent Cloud Setup
 
-Install my global agent instructions and bundled skills into a cloud
-environment. Each agent gets only its own files:
+Install bundled skills into a cloud environment. Claude also receives its
+global instructions. Manage Codex global instructions in Codex Cloud settings.
 
 | Target | Instructions | Skills |
 | --- | --- | --- |
 | `claude` (Claude Code cloud) | `~/.claude/CLAUDE.md` | `~/.claude/skills/` (without Codex-only `agents/openai.yaml`) |
-| `codex` (Codex Cloud) | `$CODEX_HOME/AGENTS.md` (defaults to `~/.codex/AGENTS.md`) | `~/.agents/skills/` |
+| `codex` (Codex Cloud) | Managed in Codex Cloud settings | `~/.agents/skills/` |
 
 `AGENT_SETUP_TARGET` is required. Without it the installer exits before
 changing anything. Project files and unrelated files in the destination
@@ -47,36 +47,37 @@ days. To pick up new commits from this repository sooner, edit the setup script
 Paste this prompt into the Codex environment's setup agent:
 
 ```text
-Install my shared global agent instructions and skills into this Codex Cloud environment.
+Install my shared skills into this Codex Cloud environment. Preserve the global instructions I manage in Codex Cloud settings.
 
-Repository: https://github.com/ericshark/agent-cloud-setup
+In the environment's Install script, replace any earlier agent-cloud-setup block with these commands after project dependency installation. Keep the existing project setup and Start skill.
 
-Add the following commands to the environment's **Install script**, after the existing project dependency installation. If an earlier version of these commands is already present, replace it:
+    (
+      set -euo pipefail
+      setup_dir="$(mktemp -d)"
+      trap 'rm -rf -- "$setup_dir"' EXIT
+      git clone --depth 1 --branch main https://github.com/ericshark/agent-cloud-setup.git "$setup_dir"
+      if [[ -e "$setup_dir/AGENTS.md" ]]; then
+        echo "Expected the skills-only installer. Stopping before installation." >&2
+        exit 1
+      fi
+      chmod 755 "$setup_dir"
+      AGENT_SETUP_TARGET=codex bash "$setup_dir/cloud-install.sh"
+    )
 
-    set -euo pipefail
-    setup_dir="$(mktemp -d)"
-    trap 'rm -rf -- "$setup_dir"' EXIT
-    git clone --depth 1 https://github.com/ericshark/agent-cloud-setup.git "$setup_dir"
-    chmod 755 "$setup_dir"
-    AGENT_SETUP_TARGET=codex bash "$setup_dir/cloud-install.sh"
+Use automatic runtime-user detection. If it is ambiguous, confirm the task's runtime user and set AGENT_SETUP_USER to that account.
 
-Preserve the existing project setup and Start skill.
+Before running the complete Install script, record the runtime user's skill folders and whether their global AGENTS.md exists. If it exists, record its checksum. After the run, report the skills added, verify all bundled files under ~/.agents/skills, and confirm that the global instructions file has the same checksum or is still absent. Confirm that the Codex installer made no changes under ~/.claude and that the current run's ~/.agent-cloud-setup/install.log contains a line beginning with PASS:.
 
-Execute the complete Install script and verify:
-- Global `AGENTS.md` is installed for the correct runtime user, and no `~/.claude` files were installed.
-- Every bundled skill and its supporting files pass verification under `~/.agents/skills`.
-- The installation log at `~/.agent-cloud-setup/install.log` ends with the PASS line.
-
-Use automatic runtime-user detection. If ambiguous, identify the correct runtime user and set `AGENT_SETUP_USER`.
-
-Do not modify the application repository or install unrelated tools.
-
-Report the results and save the environment configuration for publication.
+Keep the application repository unchanged and limit the installer to the bundled skills. Report the results and save the environment configuration for publication.
 ```
 
 When run as root, the `codex` target looks for exactly one normal account with
 an absolute home and a login shell, then installs as that user. If detection is
 ambiguous or wrong, set `AGENT_SETUP_USER=<runtime-user>`.
+
+An existing environment may still have an `AGENTS.md` from the old installer.
+Review it in Codex Cloud settings before republishing. The skills installer
+preserves it.
 
 ## Verify
 

@@ -14,9 +14,10 @@ CODEX_ONLY = "agents/openai.yaml"
 def expected_files(target, home):
     """Map each installed path to its source for one target."""
     if target == "codex":
-        files = {home / ".codex/AGENTS.md": ROOT / "AGENTS.md"}
-        for source in SKILL_FILES:
-            files[home / ".agents/skills" / source.relative_to(SKILLS)] = source
+        files = {
+            home / ".agents/skills" / source.relative_to(SKILLS): source
+            for source in SKILL_FILES
+        }
     else:
         files = {home / ".claude/CLAUDE.md": ROOT / "CLAUDE.md"}
         for source in SKILL_FILES:
@@ -30,7 +31,7 @@ with TemporaryDirectory(prefix="agent-setup-test-") as tmp:
     commands = base / "bin"
     commands.mkdir()
     env = {**os.environ, "PATH": f"{commands}:{os.environ['PATH']}"}
-    for name in ("CODEX_HOME", "AGENT_SETUP_HOME", "AGENT_SETUP_CODEX_HOME",
+    for name in ("CODEX_HOME", "AGENT_SETUP_HOME",
                  "AGENT_SETUP_USER", "AGENT_SETUP_TARGET", "TEST_AS_RUNTIME",
                  "TEST_ROOT"):
         env.pop(name, None)
@@ -95,14 +96,27 @@ exec "$@"
     run("cloud-install.sh", expected=1, AGENT_SETUP_TARGET="both", **homes)
     assert not any(runtime.iterdir()) and not any(root.iterdir())
 
-    # Codex: only AGENTS.md and ~/.agents/skills, preserving unrelated skills.
+    # Codex installs into a clean home without creating an instructions file.
+    runtime, root = fresh_homes("codex-clean")
+    homes = {"TEST_RUNTIME_HOME": str(runtime), "TEST_ROOT_HOME": str(root)}
+    run("cloud-install.sh", AGENT_SETUP_TARGET="codex", **homes)
+    assert_installed(expected_files("codex", runtime))
+    assert_absent(runtime, ".claude", ".codex")
+
+    # Codex preserves any instructions and unrelated skills already present.
     runtime, root = fresh_homes("codex")
     homes = {"TEST_RUNTIME_HOME": str(runtime), "TEST_ROOT_HOME": str(root)}
     unrelated = runtime / ".agents/skills/unrelated/SKILL.md"
     unrelated.parent.mkdir(parents=True)
     unrelated.write_text("preserve")
     (runtime / ".codex").mkdir()
-    (runtime / ".codex/AGENTS.md").write_text("old instructions")
+    instructions = runtime / ".codex/AGENTS.md"
+    instructions.write_text("settings-managed instructions")
+    custom_codex_home = runtime / "custom-codex"
+    custom_codex_home.mkdir()
+    custom_instructions = custom_codex_home / "AGENTS.md"
+    custom_instructions.write_text("custom Codex instructions")
+    homes["CODEX_HOME"] = str(custom_codex_home)
     run("cloud-install.sh", AGENT_SETUP_TARGET="codex", **homes)
     codex_files = expected_files("codex", runtime)
     assert_installed(codex_files)
@@ -115,15 +129,23 @@ exec "$@"
     run("cloud-install.sh", AGENT_SETUP_TARGET="codex", TEST_ROOT="1", **homes)
     assert all(p.stat().st_mtime_ns == 1_000_000_000 for p in codex_files)
     assert_absent(root, ".codex", ".agents", ".claude")
+    assert instructions.read_text() == "settings-managed instructions"
+    assert custom_instructions.read_text() == "custom Codex instructions"
 
-    # Verification catches drift; a reinstall with an explicit user repairs it.
-    (runtime / ".codex/AGENTS.md").write_text("mismatch")
+    # Verification catches missing or changed support files.
+    support = next(path for path in codex_files if path.name != "SKILL.md")
+    support.unlink()
+    run("verify.sh", expected=1, AGENT_SETUP_TARGET="codex", HOME=str(runtime))
+    support.write_text("mismatch")
     run("verify.sh", expected=1, AGENT_SETUP_TARGET="codex", HOME=str(runtime))
     run("cloud-install.sh", AGENT_SETUP_TARGET="codex", TEST_ROOT="1",
         AGENT_SETUP_USER="runtime", **homes)
     assert_installed(codex_files)
-    assert "Target=codex runtime user=runtime" in (
-        runtime / ".agent-cloud-setup/install.log").read_text()
+    assert instructions.read_text() == "settings-managed instructions"
+    assert custom_instructions.read_text() == "custom Codex instructions"
+    log = (runtime / ".agent-cloud-setup/install.log").read_text()
+    assert "Target=codex runtime user=runtime" in log
+    assert any(line.startswith("PASS: codex verified ") for line in log.splitlines())
 
     # Claude as root (how Claude Code cloud runs setup): installs into root's
     # home with no user detection, and never writes Codex files.

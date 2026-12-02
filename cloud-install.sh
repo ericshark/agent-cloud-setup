@@ -53,20 +53,17 @@ if [[ "$(id -u)" -ne "$uid" ]]; then
     AGENT_SETUP_USER="$name" \
     AGENT_SETUP_TARGET="$target" \
     HOME="$target_home" \
-    CODEX_HOME="$target_home/.codex" \
     bash "$repo_dir/cloud-install.sh"
 fi
 
 export HOME="$target_home"
-export CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
 export AGENT_SETUP_HOME="$HOME"
-export AGENT_SETUP_CODEX_HOME="$CODEX_HOME"
 
 mkdir -p "$HOME/.agent-cloud-setup"
 log="$HOME/.agent-cloud-setup/install.log"
 {
-  printf 'Target=%s runtime user=%s uid=%s HOME=%s CODEX_HOME=%s\n' \
-    "$target" "$name" "$uid" "$HOME" "$CODEX_HOME"
+  printf 'Target=%s runtime user=%s uid=%s HOME=%s\n' \
+    "$target" "$name" "$uid" "$HOME"
   date -u
   git -c safe.directory="$repo_dir" -C "$repo_dir" rev-parse HEAD
   bash "$repo_dir/bootstrap.sh"
